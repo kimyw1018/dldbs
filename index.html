@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OP-ART AUDIO VISUALIZER</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div class="stage mode-stripes" id="stage">
+    <canvas id="metaCanvas"></canvas>
+    <div id="metaTint"></div>
+    <canvas id="mainCanvas"></canvas>
+  </div>
+
+  <div class="drop-frame" id="dropFrame">AUDIO FILE DROP</div>
+
+  <div class="corner-info">
+    <span class="status-dot" id="statusDot"></span>
+    <span class="track-label" id="trackLabel">IDLE</span>
+  </div>
+
+  <nav class="top-bar" aria-label="비주얼 모드 선택">
+    <button type="button" class="mode-btn active" data-mode="0" title="단축키 1">
+      <span class="idx">01</span>스트라이프
+    </button>
+    <button type="button" class="mode-btn" data-mode="1" title="단축키 2">
+      <span class="idx">02</span>웨이브 구
+    </button>
+    <button type="button" class="mode-btn" data-mode="2" title="단축키 3">
+      <span class="idx">03</span>메타볼
+    </button>
+  </nav>
+
+  <div class="hud-wrap">
+    <div class="seek-row" id="seekRow">
+      <span id="curTime">00:00</span>
+      <input type="range" id="seekSlider" class="seek-slider" min="0" max="1000" value="0" aria-label="재생 위치" />
+      <span id="durTime">00:00</span>
+    </div>
+
+    <div class="hud">
+      <div class="hud-group">
+        <button type="button" class="ctrl-btn" id="demoBtn" title="내장 비트 데모 재생/일시정지 (Space)">
+          <span class="icon-play" id="demoIcon"></span>
+          <span id="demoText">데모 재생</span>
+        </button>
+
+        <button type="button" class="ctrl-btn" id="uploadBtn" title="로컬 음원 파일 업로드 (MP3, WAV, OGG)">
+          <span>파일 열기</span>
+        </button>
+        <input type="file" id="fileInput" accept="audio/*,.mp3,.wav,.ogg" />
+
+        <button type="button" class="ctrl-btn" id="filePlayBtn" style="display:none;" title="업로드 음원 재생/일시정지">
+          <span class="icon-play" id="filePlayIcon"></span>
+          <span id="filePlayText">재생</span>
+        </button>
+      </div>
+
+      <div class="divider"></div>
+
+      <div class="hud-group">
+        <label class="slider-wrap" for="sensSlider">
+          <span>민감도</span>
+          <input type="range" id="sensSlider" class="sens-slider" min="0.4" max="2.4" step="0.05" value="1.0" />
+          <span class="value-num" id="sensVal">1.0x</span>
+        </label>
+      </div>
+
+      <div class="divider"></div>
+
+      <div class="hud-group">
+        <div class="bass-meter" aria-label="저음 에너지 강도">
+          <span>저음</span>
+          <div class="bass-track">
+            <div class="bass-fill" id="bassFill"></div>
+          </div>
+          <span id="bassVal">00%</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/audio.js"></script>
+  <script src="js/visualizers/stripes.js"></script>
+  <script src="js/visualizers/sphere.js"></script>
+  <script src="js/visualizers/metaball.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

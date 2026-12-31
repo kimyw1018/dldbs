@@ -1,0 +1,422 @@
+:root {
+  --bg: #000000;
+  --green: #00FF66;
+  --green-alt: #00E65A;
+  --green-soft: rgba(0, 255, 102, 0.55);
+  --green-line: rgba(0, 255, 102, 0.32);
+  --green-faint: rgba(0, 255, 102, 0.14);
+  --mono: ui-monospace, "SF Mono", "Cascadia Mono", "Roboto Mono", Consolas, monospace;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html, body {
+  width: 100%;
+  height: 100%;
+  background: var(--bg);
+  color: var(--green);
+  font-family: var(--mono);
+  overflow: hidden;
+  user-select: none;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Stage layers */
+.stage {
+  position: fixed;
+  inset: 0;
+  background: var(--bg);
+  overflow: hidden;
+  isolation: isolate;
+}
+
+.stage canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+/* Gooey metaball layer: pure white on black + blur/contrast -> exact #00FF66 via multiply tint */
+#metaCanvas {
+  display: none;
+  pointer-events: none;
+  filter: blur(16px) contrast(30);
+  -webkit-filter: blur(16px) contrast(30);
+  transform: translateZ(0);
+  will-change: filter;
+}
+
+#metaTint {
+  display: none;
+  position: absolute;
+  inset: 0;
+  background: var(--green);
+  mix-blend-mode: multiply;
+  pointer-events: none;
+}
+
+.stage.mode-metaball #metaCanvas,
+.stage.mode-metaball #metaTint {
+  display: block;
+}
+
+#mainCanvas {
+  pointer-events: none;
+}
+
+/* Drag & drop subtle frame */
+.drop-frame {
+  position: fixed;
+  inset: 14px;
+  border: 1px dashed var(--green);
+  background: rgba(0, 0, 0, 0.45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  letter-spacing: 0.2em;
+  color: var(--green);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.16s ease;
+  z-index: 40;
+}
+
+.drop-frame.visible {
+  opacity: 1;
+}
+
+/* Minimal top mode switcher */
+.top-bar {
+  position: fixed;
+  top: 18px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  border: 1px solid var(--green-line);
+  background: rgba(0, 0, 0, 0.35);
+  z-index: 20;
+}
+
+.mode-btn {
+  appearance: none;
+  background: transparent;
+  color: var(--green-soft);
+  border: none;
+  border-right: 1px solid var(--green-line);
+  padding: 6px 14px;
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.mode-btn:last-child {
+  border-right: none;
+}
+
+.mode-btn:hover {
+  color: var(--green);
+  background: var(--green-faint);
+}
+
+.mode-btn.active {
+  color: #000000;
+  background: var(--green);
+}
+
+.mode-btn .idx {
+  opacity: 0.65;
+  margin-right: 5px;
+}
+
+.mode-btn.active .idx {
+  opacity: 0.75;
+}
+
+/* Subtle top corner track/status badge */
+.corner-info {
+  position: fixed;
+  top: 22px;
+  left: 20px;
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  color: var(--green-soft);
+  pointer-events: none;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: calc(50vw - 170px);
+}
+
+.status-dot {
+  width: 6px;
+  height: 6px;
+  border: 1px solid var(--green);
+  background: transparent;
+  flex-shrink: 0;
+  transition: background 0.15s ease;
+}
+
+.status-dot.playing {
+  background: var(--green);
+}
+
+.track-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Minimal bottom controller */
+.hud-wrap {
+  position: fixed;
+  bottom: 18px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(760px, calc(100vw - 24px));
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+/* Optional thin seek bar shown only when local file is loaded */
+.seek-row {
+  width: 100%;
+  display: none;
+  align-items: center;
+  gap: 10px;
+  padding: 0 2px;
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  color: var(--green-soft);
+  font-variant-numeric: tabular-nums;
+}
+
+.seek-row.visible {
+  display: flex;
+}
+
+.hud {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 12px;
+  border: 1px solid var(--green-line);
+  background: rgba(0, 0, 0, 0.42);
+  flex-wrap: wrap;
+}
+
+.hud-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.divider {
+  width: 1px;
+  height: 18px;
+  background: var(--green-line);
+}
+
+.ctrl-btn {
+  appearance: none;
+  background: transparent;
+  color: var(--green);
+  border: 1px solid var(--green-line);
+  padding: 5px 10px;
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+  transition: background 0.14s ease, color 0.14s ease, border-color 0.14s ease;
+}
+
+.ctrl-btn:hover {
+  border-color: var(--green);
+  background: var(--green-faint);
+}
+
+.ctrl-btn.active {
+  background: var(--green);
+  color: #000000;
+  border-color: var(--green);
+}
+
+.ctrl-btn:focus-visible,
+.mode-btn:focus-visible,
+input[type="range"]:focus-visible {
+  outline: 1px solid var(--green);
+  outline-offset: 2px;
+}
+
+.icon-play {
+  width: 0;
+  height: 0;
+  border-top: 4px solid transparent;
+  border-bottom: 4px solid transparent;
+  border-left: 7px solid currentColor;
+  display: inline-block;
+}
+
+.icon-pause {
+  width: 7px;
+  height: 8px;
+  border-left: 2px solid currentColor;
+  border-right: 2px solid currentColor;
+  display: inline-block;
+}
+
+/* Sliders */
+.slider-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  color: var(--green-soft);
+}
+
+.value-num {
+  color: var(--green);
+  font-variant-numeric: tabular-nums;
+  min-width: 30px;
+  text-align: right;
+}
+
+input[type="range"] {
+  -webkit-appearance: none;
+  appearance: none;
+  background: transparent;
+  cursor: pointer;
+  height: 16px;
+}
+
+.sens-slider {
+  width: 82px;
+}
+
+.seek-slider {
+  flex: 1;
+}
+
+input[type="range"]::-webkit-slider-runnable-track {
+  height: 1px;
+  background: var(--green-line);
+}
+
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 7px;
+  height: 12px;
+  background: var(--green);
+  border: none;
+  margin-top: -5.5px;
+}
+
+input[type="range"]::-moz-range-track {
+  height: 1px;
+  background: var(--green-line);
+  border: none;
+}
+
+input[type="range"]::-moz-range-thumb {
+  width: 7px;
+  height: 12px;
+  background: var(--green);
+  border: none;
+  border-radius: 0;
+}
+
+/* Minimal Bass energy readout + bar */
+.bass-meter {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  color: var(--green-soft);
+}
+
+.bass-track {
+  width: 68px;
+  height: 8px;
+  border: 1px solid var(--green-line);
+  padding: 1px;
+  display: flex;
+  align-items: stretch;
+}
+
+.bass-fill {
+  height: 100%;
+  width: 0%;
+  background: var(--green);
+  will-change: width;
+}
+
+#bassVal {
+  min-width: 30px;
+  color: var(--green);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+#fileInput {
+  display: none;
+}
+
+@media (max-width: 640px) {
+  .corner-info {
+    display: none;
+  }
+
+  .top-bar {
+    top: 12px;
+  }
+
+  .mode-btn {
+    padding: 6px 10px;
+    font-size: 10px;
+  }
+
+  .hud-wrap {
+    bottom: 12px;
+  }
+
+  .hud {
+    justify-content: center;
+    gap: 8px;
+    padding: 8px 10px;
+  }
+
+  .divider {
+    display: none;
+  }
+
+  .sens-slider {
+    width: 64px;
+  }
+
+  .bass-track {
+    width: 52px;
+  }
+}

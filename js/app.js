@@ -1,0 +1,245 @@
+(() => {
+  "use strict";
+
+  const BLACK = "#000000";
+  const { createAudioEngine, visualizers } = window.OpArt;
+
+  // DOM elements
+  const stageEl = document.getElementById("stage");
+  const mainCanvas = document.getElementById("mainCanvas");
+  const mainCtx = mainCanvas.getContext("2d");
+  const metaCanvas = document.getElementById("metaCanvas");
+  const metaCtx = metaCanvas.getContext("2d");
+  const dropFrame = document.getElementById("dropFrame");
+
+  const modeBtns = Array.from(document.querySelectorAll(".mode-btn"));
+  const demoBtn = document.getElementById("demoBtn");
+  const demoIcon = document.getElementById("demoIcon");
+  const demoText = document.getElementById("demoText");
+  const uploadBtn = document.getElementById("uploadBtn");
+  const fileInput = document.getElementById("fileInput");
+  const filePlayBtn = document.getElementById("filePlayBtn");
+  const filePlayIcon = document.getElementById("filePlayIcon");
+  const filePlayText = document.getElementById("filePlayText");
+
+  const sensSlider = document.getElementById("sensSlider");
+  const sensVal = document.getElementById("sensVal");
+  const bassFill = document.getElementById("bassFill");
+  const bassVal = document.getElementById("bassVal");
+
+  const statusDot = document.getElementById("statusDot");
+  const trackLabel = document.getElementById("trackLabel");
+  const seekRow = document.getElementById("seekRow");
+  const seekSlider = document.getElementById("seekSlider");
+  const curTimeEl = document.getElementById("curTime");
+  const durTimeEl = document.getElementById("durTime");
+
+  // Viewport metrics
+  let vw = 0;
+  let vh = 0;
+  let dpr = 1;
+  let metaBlurPx = 16;
+
+  function resize() {
+    vw = window.innerWidth;
+    vh = window.innerHeight;
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+    mainCanvas.width = Math.round(vw * dpr);
+    mainCanvas.height = Math.round(vh * dpr);
+    mainCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    // Half-resolution or capped 1x for ultra-smooth GPU blur/contrast gooey pass
+    metaCanvas.width = Math.round(vw);
+    metaCanvas.height = Math.round(vh);
+    metaCtx.setTransform(1, 0, 0, 1, 0, 0);
+
+    metaBlurPx = Math.max(11, Math.min(20, Math.round(Math.min(vw, vh) * 0.022)));
+    const contrast = 30;
+    metaCanvas.style.filter = `blur(${metaBlurPx}px) contrast(${contrast})`;
+    metaCanvas.style.webkitFilter = `blur(${metaBlurPx}px) contrast(${contrast})`;
+  }
+
+  window.addEventListener("resize", resize);
+  resize();
+
+  // UI state
+  let currentMode = 0; // 0: stripes, 1: sphere, 2: metaball
+  let sensitivity = 1.0;
+  let isSeeking = false;
+
+  function formatTime(sec) {
+    if (!Number.isFinite(sec) || sec < 0) return "00:00";
+    const m = Math.floor(sec / 60);
+    const s = Math.floor(sec % 60);
+    return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+  }
+
+  function updateUI(state) {
+    const anyPlaying = state.isDemoPlaying || state.isFilePlaying;
+    statusDot.classList.toggle("playing", anyPlaying);
+
+    demoBtn.classList.toggle("active", state.isDemoPlaying);
+    demoIcon.className = state.isDemoPlaying ? "icon-pause" : "icon-play";
+    demoText.textContent = state.isDemoPlaying ? "일시정지" : "데모 재생";
+
+    filePlayBtn.style.display = state.fileLoaded ? "inline-flex" : "none";
+    filePlayBtn.classList.toggle("active", state.isFilePlaying);
+    filePlayIcon.className = state.isFilePlaying ? "icon-pause" : "icon-play";
+    filePlayText.textContent = state.isFilePlaying ? "일시정지" : "재생";
+
+    seekRow.classList.toggle("visible", state.fileLoaded);
+
+    if (state.isDemoPlaying) {
+      trackLabel.textContent = `DEMO LOOP · ${audioEngine.BPM} BPM`;
+    } else if (state.isFilePlaying) {
+      trackLabel.textContent = state.fileName || "LOCAL AUDIO";
+    } else if (state.fileLoaded && state.activeSource === "file") {
+      trackLabel.textContent = `PAUSED · ${state.fileName}`;
+    } else {
+      trackLabel.textContent = "IDLE";
+    }
+  }
+
+  const audioEngine = createAudioEngine({
+    onStateChange: updateUI,
+    onMetadata: (duration) => {
+      durTimeEl.textContent = formatTime(duration);
+    },
+    onTimeUpdate: (currentTime, duration) => {
+      if (!isSeeking && duration > 0) {
+        seekSlider.value = Math.round((currentTime / duration) * 1000);
+        curTimeEl.textContent = formatTime(currentTime);
+      }
+    }
+  });
+
+  function setMode(idx) {
+    currentMode = idx;
+    modeBtns.forEach((btn, i) => btn.classList.toggle("active", i === idx));
+    stageEl.classList.toggle("mode-stripes", idx === 0);
+    stageEl.classList.toggle("mode-sphere", idx === 1);
+    stageEl.classList.toggle("mode-metaball", idx === 2);
+  }
+
+  // Event listeners
+  modeBtns.forEach((btn) => {
+    btn.addEventListener("click", () => setMode(Number(btn.dataset.mode)));
+  });
+
+  demoBtn.addEventListener("click", audioEngine.toggleDemo);
+
+  uploadBtn.addEventListener("click", () => fileInput.click());
+  fileInput.addEventListener("change", (e) => {
+    const file = e.target.files && e.target.files[0];
+    if (file) audioEngine.loadAudioFile(file);
+    fileInput.value = "";
+  });
+
+  filePlayBtn.addEventListener("click", audioEngine.toggleFilePlayback);
+
+  sensSlider.addEventListener("input", () => {
+    sensitivity = parseFloat(sensSlider.value);
+    audioEngine.setSensitivity(sensitivity);
+    sensVal.textContent = `${sensitivity.toFixed(2).replace(/0$/, "")}x`;
+  });
+
+  seekSlider.addEventListener("input", () => {
+    isSeeking = true;
+    const duration = audioEngine.getDuration();
+    if (duration > 0) {
+      const target = (Number(seekSlider.value) / 1000) * duration;
+      curTimeEl.textContent = formatTime(target);
+    }
+  });
+
+  seekSlider.addEventListener("change", () => {
+    audioEngine.seekTo(Number(seekSlider.value) / 1000);
+    isSeeking = false;
+  });
+
+  // Keyboard shortcuts: 1-3 modes, Space play/pause
+  window.addEventListener("keydown", (e) => {
+    if (e.target.tagName === "INPUT") return;
+    if (e.key === "1") setMode(0);
+    else if (e.key === "2") setMode(1);
+    else if (e.key === "3") setMode(2);
+    else if (e.code === "Space") {
+      e.preventDefault();
+      const state = audioEngine.getState();
+      if (state.activeSource === "file" && state.fileLoaded) {
+        audioEngine.toggleFilePlayback();
+      } else {
+        audioEngine.toggleDemo();
+      }
+    }
+  });
+
+  // Drag and drop local audio file
+  let dragDepth = 0;
+  window.addEventListener("dragenter", (e) => {
+    e.preventDefault();
+    dragDepth++;
+    dropFrame.classList.add("visible");
+  });
+  window.addEventListener("dragover", (e) => {
+    e.preventDefault();
+  });
+  window.addEventListener("dragleave", () => {
+    dragDepth = Math.max(0, dragDepth - 1);
+    if (dragDepth === 0) dropFrame.classList.remove("visible");
+  });
+  window.addEventListener("drop", (e) => {
+    e.preventDefault();
+    dragDepth = 0;
+    dropFrame.classList.remove("visible");
+    const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+    if (file && (file.type.startsWith("audio/") || /\.(mp3|wav|ogg|m4a|flac)$/i.test(file.name))) {
+      audioEngine.loadAudioFile(file);
+    }
+  });
+
+  // Main animation loop (60fps synced)
+  let prevTime = performance.now();
+  const startTime = prevTime;
+
+  function frame(now) {
+    const dt = Math.min(0.05, Math.max(0.001, (now - prevTime) / 1000));
+    prevTime = now;
+    const elapsed = (now - startTime) / 1000;
+
+    const bassPct = audioEngine.update(dt, elapsed);
+    bassFill.style.width = `${bassPct}%`;
+    bassVal.textContent = `${String(bassPct).padStart(2, "0")}%`;
+
+    const audio = audioEngine.metrics;
+
+    // Clear main overlay canvas (opaque black in modes 0 & 1, transparent in mode 2)
+    if (currentMode === 2) {
+      mainCtx.clearRect(0, 0, vw, vh);
+      visualizers.metaball.render(mainCtx, metaCtx, vw, vh, dt, elapsed, audio);
+    } else {
+      mainCtx.fillStyle = BLACK;
+      mainCtx.fillRect(0, 0, vw, vh);
+      if (currentMode === 0) {
+        visualizers.stripes.render(mainCtx, vw, vh, dt, elapsed, audio);
+      } else {
+        visualizers.sphere.render(
+          mainCtx,
+          vw,
+          vh,
+          dt,
+          elapsed,
+          audio,
+          audioEngine.getFreqData(),
+          audioEngine.isPlaying(),
+          sensitivity
+        );
+      }
+    }
+
+    requestAnimationFrame(frame);
+  }
+
+  requestAnimationFrame(frame);
+})();
