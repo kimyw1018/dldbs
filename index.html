@@ -7,7 +7,7 @@
   <link rel="stylesheet" href="css/style.css" />
 </head>
 <body>
-  <div class="stage mode-stripes" id="stage">
+  <div class="stage mode-sphere" id="stage">
     <canvas id="metaCanvas"></canvas>
     <div id="metaTint"></div>
     <canvas id="mainCanvas"></canvas>
@@ -15,20 +15,15 @@
 
   <div class="drop-frame" id="dropFrame">AUDIO FILE DROP</div>
 
-  <div class="corner-info">
-    <span class="status-dot" id="statusDot"></span>
-    <span class="track-label" id="trackLabel">IDLE</span>
-  </div>
-
   <nav class="top-bar" aria-label="비주얼 모드 선택">
     <button type="button" class="mode-btn active" data-mode="0" title="단축키 1">
-      <span class="idx">01</span>스트라이프
+      <span class="idx">01</span>웨이브 구
     </button>
     <button type="button" class="mode-btn" data-mode="1" title="단축키 2">
-      <span class="idx">02</span>웨이브 구
+      <span class="idx">02</span>메타볼
     </button>
     <button type="button" class="mode-btn" data-mode="2" title="단축키 3">
-      <span class="idx">03</span>메타볼
+      <span class="idx">03</span>스트라이프
     </button>
   </nav>
 
@@ -82,9 +77,9 @@
   </div>
 
   <script src="js/audio.js"></script>
-  <script src="js/visualizers/stripes.js"></script>
   <script src="js/visualizers/sphere.js"></script>
   <script src="js/visualizers/metaball.js"></script>
+  <script src="js/visualizers/stripes.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>

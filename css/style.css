@@ -143,41 +143,6 @@ html, body {
   opacity: 0.75;
 }
 
-/* Subtle top corner track/status badge */
-.corner-info {
-  position: fixed;
-  top: 22px;
-  left: 20px;
-  font-size: 10px;
-  letter-spacing: 0.14em;
-  color: var(--green-soft);
-  pointer-events: none;
-  z-index: 20;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  max-width: calc(50vw - 170px);
-}
-
-.status-dot {
-  width: 6px;
-  height: 6px;
-  border: 1px solid var(--green);
-  background: transparent;
-  flex-shrink: 0;
-  transition: background 0.15s ease;
-}
-
-.status-dot.playing {
-  background: var(--green);
-}
-
-.track-label {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 /* Minimal bottom controller */
 .hud-wrap {
   position: fixed;
@@ -385,10 +350,6 @@ input[type="range"]::-moz-range-thumb {
 }
 
 @media (max-width: 640px) {
-  .corner-info {
-    display: none;
-  }
-
   .top-bar {
     top: 12px;
   }

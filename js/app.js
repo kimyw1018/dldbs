@@ -27,8 +27,6 @@
   const bassFill = document.getElementById("bassFill");
   const bassVal = document.getElementById("bassVal");
 
-  const statusDot = document.getElementById("statusDot");
-  const trackLabel = document.getElementById("trackLabel");
   const seekRow = document.getElementById("seekRow");
   const seekSlider = document.getElementById("seekSlider");
   const curTimeEl = document.getElementById("curTime");
@@ -64,7 +62,7 @@
   resize();
 
   // UI state
-  let currentMode = 0; // 0: stripes, 1: sphere, 2: metaball
+  let currentMode = 0; // 0: sphere, 1: metaball, 2: stripes
   let sensitivity = 1.0;
   let isSeeking = false;
 
@@ -76,9 +74,6 @@
   }
 
   function updateUI(state) {
-    const anyPlaying = state.isDemoPlaying || state.isFilePlaying;
-    statusDot.classList.toggle("playing", anyPlaying);
-
     demoBtn.classList.toggle("active", state.isDemoPlaying);
     demoIcon.className = state.isDemoPlaying ? "icon-pause" : "icon-play";
     demoText.textContent = state.isDemoPlaying ? "일시정지" : "데모 재생";
@@ -89,16 +84,6 @@
     filePlayText.textContent = state.isFilePlaying ? "일시정지" : "재생";
 
     seekRow.classList.toggle("visible", state.fileLoaded);
-
-    if (state.isDemoPlaying) {
-      trackLabel.textContent = `DEMO LOOP · ${audioEngine.BPM} BPM`;
-    } else if (state.isFilePlaying) {
-      trackLabel.textContent = state.fileName || "LOCAL AUDIO";
-    } else if (state.fileLoaded && state.activeSource === "file") {
-      trackLabel.textContent = `PAUSED · ${state.fileName}`;
-    } else {
-      trackLabel.textContent = "IDLE";
-    }
   }
 
   const audioEngine = createAudioEngine({
@@ -117,9 +102,9 @@
   function setMode(idx) {
     currentMode = idx;
     modeBtns.forEach((btn, i) => btn.classList.toggle("active", i === idx));
-    stageEl.classList.toggle("mode-stripes", idx === 0);
-    stageEl.classList.toggle("mode-sphere", idx === 1);
-    stageEl.classList.toggle("mode-metaball", idx === 2);
+    stageEl.classList.toggle("mode-sphere", idx === 0);
+    stageEl.classList.toggle("mode-metaball", idx === 1);
+    stageEl.classList.toggle("mode-stripes", idx === 2);
   }
 
   // Event listeners
@@ -214,16 +199,14 @@
 
     const audio = audioEngine.metrics;
 
-    // Clear main overlay canvas (opaque black in modes 0 & 1, transparent in mode 2)
-    if (currentMode === 2) {
+    // Clear main overlay canvas (opaque black in modes 0 & 2, transparent in mode 1)
+    if (currentMode === 1) {
       mainCtx.clearRect(0, 0, vw, vh);
       visualizers.metaball.render(mainCtx, metaCtx, vw, vh, dt, elapsed, audio);
     } else {
       mainCtx.fillStyle = BLACK;
       mainCtx.fillRect(0, 0, vw, vh);
       if (currentMode === 0) {
-        visualizers.stripes.render(mainCtx, vw, vh, dt, elapsed, audio);
-      } else {
         visualizers.sphere.render(
           mainCtx,
           vw,
@@ -235,6 +218,8 @@
           audioEngine.isPlaying(),
           sensitivity
         );
+      } else {
+        visualizers.stripes.render(mainCtx, vw, vh, dt, elapsed, audio);
       }
     }
 

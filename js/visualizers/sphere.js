@@ -7,7 +7,7 @@
   window.OpArt.visualizers = window.OpArt.visualizers || {};
 
   // ============================================================
-  // MODE 2: Organic Wave Sphere
+  // MODE 1: Organic Wave Sphere
   // ============================================================
   let spherePhase = 0;
 

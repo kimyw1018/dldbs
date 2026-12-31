@@ -9,7 +9,7 @@
   window.OpArt.visualizers = window.OpArt.visualizers || {};
 
   // ============================================================
-  // MODE 1: Op-Art Circle Stripes
+  // MODE 3: Op-Art Circle Stripes
   // ============================================================
   let stripeAngle = 0;
   let stripeScroll = 0;

@@ -8,7 +8,7 @@
   window.OpArt.visualizers = window.OpArt.visualizers || {};
 
   // ============================================================
-  // MODE 3: Gooey Metaball
+  // MODE 2: Gooey Metaball
   // ============================================================
   const BLOB_COUNT = 11;
   const blobs = Array.from({ length: BLOB_COUNT }, (_, i) => ({
