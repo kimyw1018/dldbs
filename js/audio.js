@@ -52,8 +52,9 @@
     let fileName = "";
     let objectUrl = null;
 
-    // Audio graph: masterGain -> analyser -> outputGain -> destination
-    // Keeping outputGain after analyser lets visuals stay reactive even when muted.
+    // Audio graph:
+    //   masterGain -> analyser (always active for visuals)
+    //   masterGain -> outputGain -> destination (controls speaker volume & mute)
     let audioCtx = null;
     let analyser = null;
     let masterGain = null;
@@ -104,10 +105,22 @@
       };
     }
 
+    function getTargetGain() {
+      // Quadratic curve matches human loudness perception much better than linear gain.
+      return isMuted ? 0 : volume * volume;
+    }
+
     function applyOutputGain() {
-      if (outputGain && audioCtx) {
-        outputGain.gain.setTargetAtTime(isMuted ? 0 : volume, audioCtx.currentTime, 0.015);
+      if (!outputGain || !audioCtx) return;
+      const target = getTargetGain();
+      if (audioCtx.state !== "running") {
+        outputGain.gain.value = target;
+        return;
       }
+      const now = audioCtx.currentTime;
+      outputGain.gain.cancelScheduledValues(now);
+      outputGain.gain.setValueAtTime(outputGain.gain.value, now);
+      outputGain.gain.linearRampToValueAtTime(target, now + 0.012);
     }
 
     function setVolume(val) {
@@ -148,11 +161,12 @@
         analyser.minDecibels = -88;
         analyser.maxDecibels = -12;
 
+        // Parallel routing: analyser taps raw mix while outputGain independently controls speaker volume/mute.
         outputGain = audioCtx.createGain();
-        outputGain.gain.value = isMuted ? 0 : volume;
+        outputGain.gain.value = getTargetGain();
 
         masterGain.connect(analyser);
-        analyser.connect(outputGain);
+        masterGain.connect(outputGain);
         outputGain.connect(audioCtx.destination);
 
         freqData = new Uint8Array(analyser.frequencyBinCount);

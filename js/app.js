@@ -118,20 +118,22 @@
 
     demoBtn.classList.toggle("active", state.isDemoPlaying);
     demoIcon.className = state.isDemoPlaying ? "icon-pause" : "icon-play";
-    demoText.textContent = state.isDemoPlaying ? "일시정지" : "데모 재생";
+    demoText.textContent = state.isDemoPlaying ? "PAUSE" : "PLAY DEMO";
 
     filePlayBtn.style.display = state.fileLoaded ? "inline-flex" : "none";
     filePlayBtn.classList.toggle("active", state.isFilePlaying);
     filePlayIcon.className = state.isFilePlaying ? "icon-pause" : "icon-play";
-    filePlayText.textContent = state.isFilePlaying ? "일시정지" : "재생";
+    filePlayText.textContent = state.isFilePlaying ? "PAUSE" : "PLAY";
 
     seekRow.classList.toggle("visible", state.fileLoaded);
 
     const volPct = Math.round(state.volume * 100);
     muteBtn.classList.toggle("active", state.isMuted || volPct === 0);
-    muteText.textContent = state.isMuted ? "음소거" : "음량";
-    volSlider.value = String(state.volume);
-    volVal.textContent = state.isMuted ? "MUTE" : `${volPct}%`;
+    muteText.textContent = state.isMuted ? "MUTE" : "VOL";
+    if (document.activeElement !== volSlider) {
+      volSlider.value = String(state.volume);
+    }
+    volVal.textContent = state.isMuted ? "0%" : `${volPct}%`;
   }
 
   function toggleUIHidden() {
@@ -202,9 +204,11 @@
   filePlayBtn.addEventListener("click", audioEngine.toggleFilePlayback);
 
   muteBtn.addEventListener("click", audioEngine.toggleMute);
-  volSlider.addEventListener("input", () => {
+  const handleVolumeChange = () => {
     audioEngine.setVolume(parseFloat(volSlider.value));
-  });
+  };
+  volSlider.addEventListener("input", handleVolumeChange);
+  volSlider.addEventListener("change", handleVolumeChange);
 
   uiToggleBtn.addEventListener("click", toggleUIHidden);
   fullscreenBtn.addEventListener("click", toggleFullscreen);
