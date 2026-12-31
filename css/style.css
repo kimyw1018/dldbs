@@ -143,13 +143,113 @@ html, body {
   opacity: 0.75;
 }
 
+/* Track badge shown only when demo or audio file is loaded/playing */
+.corner-info {
+  position: fixed;
+  top: 22px;
+  left: 20px;
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  color: var(--green-soft);
+  pointer-events: none;
+  z-index: 20;
+  display: none;
+  align-items: center;
+  gap: 8px;
+  max-width: calc(50vw - 170px);
+  transition: opacity 0.2s ease;
+}
+
+.corner-info.visible {
+  display: flex;
+}
+
+.status-dot {
+  width: 6px;
+  height: 6px;
+  border: 1px solid var(--green);
+  background: transparent;
+  flex-shrink: 0;
+  transition: background 0.15s ease;
+}
+
+.status-dot.playing {
+  background: var(--green);
+}
+
+.track-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Minimal top-right utility buttons (UI hide / Fullscreen) */
+.corner-actions {
+  position: fixed;
+  top: 18px;
+  right: 20px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  z-index: 20;
+  transition: opacity 0.2s ease;
+}
+
+.mini-btn {
+  padding: 5px 8px;
+  font-size: 10px;
+  letter-spacing: 0.08em;
+}
+
+/* Transient status / error toast */
+.toast {
+  position: fixed;
+  bottom: 92px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 6px 14px;
+  border: 1px solid var(--green);
+  background: rgba(0, 0, 0, 0.88);
+  color: var(--green);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.18s ease;
+  z-index: 35;
+}
+
+.toast.visible {
+  opacity: 1;
+}
+
+.toast.error {
+  background: var(--green);
+  color: #000000;
+}
+
+/* Hidden UI (zen) mode for screenshots / demos */
+.top-bar,
+.hud-wrap {
+  transition: opacity 0.2s ease;
+}
+
+body.ui-hidden .top-bar,
+body.ui-hidden .hud-wrap,
+body.ui-hidden .corner-info,
+body.ui-hidden .corner-actions {
+  opacity: 0;
+  pointer-events: none;
+}
+
 /* Minimal bottom controller */
 .hud-wrap {
   position: fixed;
   bottom: 18px;
   left: 50%;
   transform: translateX(-50%);
-  width: min(760px, calc(100vw - 24px));
+  width: min(880px, calc(100vw - 24px));
   z-index: 20;
   display: flex;
   flex-direction: column;
@@ -279,6 +379,10 @@ input[type="range"] {
   width: 82px;
 }
 
+.vol-slider {
+  width: 68px;
+}
+
 .seek-slider {
   flex: 1;
 }
@@ -350,6 +454,11 @@ input[type="range"]::-moz-range-thumb {
 }
 
 @media (max-width: 640px) {
+  .corner-info,
+  .corner-actions {
+    display: none;
+  }
+
   .top-bar {
     top: 12px;
   }
@@ -373,11 +482,20 @@ input[type="range"]::-moz-range-thumb {
     display: none;
   }
 
-  .sens-slider {
-    width: 64px;
+  .sens-slider,
+  .vol-slider {
+    width: 60px;
   }
 
   .bass-track {
     width: 52px;
+  }
+
+  .toast {
+    bottom: 128px;
+    font-size: 10px;
+    max-width: calc(100vw - 32px);
+    white-space: normal;
+    text-align: center;
   }
 }

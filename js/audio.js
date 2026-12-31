@@ -43,6 +43,8 @@
 
   function createAudioEngine(callbacks = {}) {
     let sensitivity = 1.0;
+    let volume = 0.85;
+    let isMuted = false;
     let activeSource = "none"; // "none" | "demo" | "file"
     let isDemoPlaying = false;
     let isFilePlaying = false;
@@ -50,10 +52,12 @@
     let fileName = "";
     let objectUrl = null;
 
-    // Audio graph
+    // Audio graph: masterGain -> analyser -> outputGain -> destination
+    // Keeping outputGain after analyser lets visuals stay reactive even when muted.
     let audioCtx = null;
     let analyser = null;
     let masterGain = null;
+    let outputGain = null;
     let freqData = null;
     let timeData = null;
     let mediaEl = null;
@@ -82,14 +86,53 @@
       }
     }
 
+    function notifyError(message) {
+      if (callbacks.onError) {
+        callbacks.onError(message);
+      }
+    }
+
     function getState() {
       return {
         activeSource,
         isDemoPlaying,
         isFilePlaying,
         fileLoaded,
-        fileName
+        fileName,
+        volume,
+        isMuted
       };
+    }
+
+    function applyOutputGain() {
+      if (outputGain && audioCtx) {
+        outputGain.gain.setTargetAtTime(isMuted ? 0 : volume, audioCtx.currentTime, 0.015);
+      }
+    }
+
+    function setVolume(val) {
+      const clamped = Math.max(0, Math.min(1, Number(val)));
+      if (!Number.isFinite(clamped)) return;
+      volume = clamped;
+      if (volume > 0 && isMuted) {
+        isMuted = false;
+      }
+      applyOutputGain();
+      notifyState();
+    }
+
+    function toggleMute() {
+      isMuted = !isMuted;
+      applyOutputGain();
+      notifyState();
+    }
+
+    function mapPlayError(err) {
+      if (!err) return "오디오를 재생할 수 없습니다.";
+      if (err.name === "AbortError") return null;
+      if (err.name === "NotAllowedError") return "자동 재생이 차단되었습니다. 재생 버튼을 눌러주세요.";
+      if (err.name === "NotSupportedError") return "지원되지 않는 오디오 형식입니다.";
+      return "오디오를 재생할 수 없습니다.";
     }
 
     function ensureAudio() {
@@ -105,8 +148,12 @@
         analyser.minDecibels = -88;
         analyser.maxDecibels = -12;
 
+        outputGain = audioCtx.createGain();
+        outputGain.gain.value = isMuted ? 0 : volume;
+
         masterGain.connect(analyser);
-        analyser.connect(audioCtx.destination);
+        analyser.connect(outputGain);
+        outputGain.connect(audioCtx.destination);
 
         freqData = new Uint8Array(analyser.frequencyBinCount);
         timeData = new Uint8Array(analyser.fftSize);
@@ -338,6 +385,17 @@
           isFilePlaying = false;
           notifyState();
         });
+        mediaEl.addEventListener("error", () => {
+          if (!mediaEl.getAttribute("src")) return;
+          isFilePlaying = false;
+          fileLoaded = false;
+          fileName = "";
+          if (activeSource === "file") {
+            activeSource = isDemoPlaying ? "demo" : "none";
+          }
+          notifyError("지원되지 않거나 손상된 오디오 파일입니다.");
+          notifyState();
+        });
         mediaEl.addEventListener("loadedmetadata", () => {
           if (callbacks.onMetadata) {
             callbacks.onMetadata(mediaEl.duration);
@@ -372,8 +430,10 @@
       mediaEl.play().then(() => {
         isFilePlaying = true;
         notifyState();
-      }).catch(() => {
+      }).catch((err) => {
         isFilePlaying = false;
+        const msg = mapPlayError(err);
+        if (msg) notifyError(msg);
         notifyState();
       });
       notifyState();
@@ -388,8 +448,10 @@
         mediaEl.play().then(() => {
           isFilePlaying = true;
           notifyState();
-        }).catch(() => {
+        }).catch((err) => {
           isFilePlaying = false;
+          const msg = mapPlayError(err);
+          if (msg) notifyError(msg);
           notifyState();
         });
       } else {
@@ -464,6 +526,8 @@
       isPlaying: () => isDemoPlaying || isFilePlaying,
       getState,
       setSensitivity: (val) => { sensitivity = val; },
+      setVolume,
+      toggleMute,
       startDemo,
       stopDemo,
       toggleDemo,

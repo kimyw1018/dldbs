@@ -22,6 +22,18 @@
   const filePlayIcon = document.getElementById("filePlayIcon");
   const filePlayText = document.getElementById("filePlayText");
 
+  const cornerInfo = document.getElementById("cornerInfo");
+  const statusDot = document.getElementById("statusDot");
+  const trackLabel = document.getElementById("trackLabel");
+  const uiToggleBtn = document.getElementById("uiToggleBtn");
+  const fullscreenBtn = document.getElementById("fullscreenBtn");
+  const toastEl = document.getElementById("toast");
+
+  const muteBtn = document.getElementById("muteBtn");
+  const muteText = document.getElementById("muteText");
+  const volSlider = document.getElementById("volSlider");
+  const volVal = document.getElementById("volVal");
+
   const sensSlider = document.getElementById("sensSlider");
   const sensVal = document.getElementById("sensVal");
   const bassFill = document.getElementById("bassFill");
@@ -65,6 +77,21 @@
   let currentMode = 0; // 0: sphere, 1: metaball, 2: stripes
   let sensitivity = 1.0;
   let isSeeking = false;
+  let uiHidden = false;
+  let toastTimer = null;
+
+  function showToast(message, isError = false, duration = 2400) {
+    toastEl.textContent = isError ? `[!] ${message}` : message;
+    toastEl.classList.toggle("error", isError);
+    toastEl.classList.add("visible");
+    if (toastTimer !== null) {
+      window.clearTimeout(toastTimer);
+    }
+    toastTimer = window.setTimeout(() => {
+      toastEl.classList.remove("visible");
+      toastTimer = null;
+    }, duration);
+  }
 
   function formatTime(sec) {
     if (!Number.isFinite(sec) || sec < 0) return "00:00";
@@ -74,6 +101,21 @@
   }
 
   function updateUI(state) {
+    const anyPlaying = state.isDemoPlaying || state.isFilePlaying;
+    const showCorner = anyPlaying || state.fileLoaded;
+    cornerInfo.classList.toggle("visible", showCorner);
+    statusDot.classList.toggle("playing", anyPlaying);
+
+    if (state.isDemoPlaying) {
+      trackLabel.textContent = `DEMO LOOP · ${audioEngine.BPM} BPM`;
+    } else if (state.isFilePlaying) {
+      trackLabel.textContent = state.fileName || "LOCAL AUDIO";
+    } else if (state.fileLoaded && state.activeSource === "file") {
+      trackLabel.textContent = `PAUSED · ${state.fileName}`;
+    } else {
+      trackLabel.textContent = "";
+    }
+
     demoBtn.classList.toggle("active", state.isDemoPlaying);
     demoIcon.className = state.isDemoPlaying ? "icon-pause" : "icon-play";
     demoText.textContent = state.isDemoPlaying ? "일시정지" : "데모 재생";
@@ -84,10 +126,46 @@
     filePlayText.textContent = state.isFilePlaying ? "일시정지" : "재생";
 
     seekRow.classList.toggle("visible", state.fileLoaded);
+
+    const volPct = Math.round(state.volume * 100);
+    muteBtn.classList.toggle("active", state.isMuted || volPct === 0);
+    muteText.textContent = state.isMuted ? "음소거" : "음량";
+    volSlider.value = String(state.volume);
+    volVal.textContent = state.isMuted ? "MUTE" : `${volPct}%`;
+  }
+
+  function toggleUIHidden() {
+    uiHidden = !uiHidden;
+    document.body.classList.toggle("ui-hidden", uiHidden);
+    uiToggleBtn.classList.toggle("active", uiHidden);
+    if (uiHidden) {
+      showToast("UI 숨김 · H 키로 다시 표시", false, 1600);
+    }
+  }
+
+  function updateFullscreenBtn() {
+    const active = Boolean(document.fullscreenElement);
+    fullscreenBtn.classList.toggle("active", active);
+    fullscreenBtn.textContent = active ? "축소" : "전체";
+  }
+
+  function toggleFullscreen() {
+    if (!document.fullscreenEnabled) {
+      showToast("이 브라우저는 전체화면을 지원하지 않습니다.", true);
+      return;
+    }
+    if (!document.fullscreenElement) {
+      document.documentElement.requestFullscreen().catch(() => {
+        showToast("전체화면 전환에 실패했습니다.", true);
+      });
+    } else {
+      document.exitFullscreen().catch(() => {});
+    }
   }
 
   const audioEngine = createAudioEngine({
     onStateChange: updateUI,
+    onError: (msg) => showToast(msg, true, 3000),
     onMetadata: (duration) => {
       durTimeEl.textContent = formatTime(duration);
     },
@@ -123,6 +201,15 @@
 
   filePlayBtn.addEventListener("click", audioEngine.toggleFilePlayback);
 
+  muteBtn.addEventListener("click", audioEngine.toggleMute);
+  volSlider.addEventListener("input", () => {
+    audioEngine.setVolume(parseFloat(volSlider.value));
+  });
+
+  uiToggleBtn.addEventListener("click", toggleUIHidden);
+  fullscreenBtn.addEventListener("click", toggleFullscreen);
+  document.addEventListener("fullscreenchange", updateFullscreenBtn);
+
   sensSlider.addEventListener("input", () => {
     sensitivity = parseFloat(sensSlider.value);
     audioEngine.setSensitivity(sensitivity);
@@ -143,12 +230,16 @@
     isSeeking = false;
   });
 
-  // Keyboard shortcuts: 1-3 modes, Space play/pause
+  // Keyboard shortcuts: 1-3 modes, Space play/pause, M mute, H hide UI, F fullscreen
   window.addEventListener("keydown", (e) => {
-    if (e.target.tagName === "INPUT") return;
+    if (e.target.tagName === "INPUT" || e.ctrlKey || e.metaKey || e.altKey) return;
+    const key = e.key.toLowerCase();
     if (e.key === "1") setMode(0);
     else if (e.key === "2") setMode(1);
     else if (e.key === "3") setMode(2);
+    else if (key === "m") audioEngine.toggleMute();
+    else if (key === "h") toggleUIHidden();
+    else if (key === "f") toggleFullscreen();
     else if (e.code === "Space") {
       e.preventDefault();
       const state = audioEngine.getState();
@@ -179,8 +270,11 @@
     dragDepth = 0;
     dropFrame.classList.remove("visible");
     const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
-    if (file && (file.type.startsWith("audio/") || /\.(mp3|wav|ogg|m4a|flac)$/i.test(file.name))) {
+    if (!file) return;
+    if (file.type.startsWith("audio/") || /\.(mp3|wav|ogg|m4a|flac)$/i.test(file.name)) {
       audioEngine.loadAudioFile(file);
+    } else {
+      showToast("오디오 파일만 업로드할 수 있습니다.", true);
     }
   });
 

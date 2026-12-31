@@ -15,6 +15,18 @@
 
   <div class="drop-frame" id="dropFrame">AUDIO FILE DROP</div>
 
+  <div class="corner-info" id="cornerInfo" aria-live="polite">
+    <span class="status-dot" id="statusDot"></span>
+    <span class="track-label" id="trackLabel"></span>
+  </div>
+
+  <div class="corner-actions">
+    <button type="button" class="ctrl-btn mini-btn" id="uiToggleBtn" title="UI 숨기기/표시 (H)" aria-label="UI 숨기기 또는 표시">UI</button>
+    <button type="button" class="ctrl-btn mini-btn" id="fullscreenBtn" title="전체화면 전환 (F)" aria-label="전체화면 전환">전체</button>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
   <nav class="top-bar" aria-label="비주얼 모드 선택">
     <button type="button" class="mode-btn active" data-mode="0" title="단축키 1">
       <span class="idx">01</span>웨이브 구
@@ -50,6 +62,16 @@
           <span class="icon-play" id="filePlayIcon"></span>
           <span id="filePlayText">재생</span>
         </button>
+      </div>
+
+      <div class="divider"></div>
+
+      <div class="hud-group">
+        <button type="button" class="ctrl-btn mini-btn" id="muteBtn" title="음소거 전환 (M)" aria-label="음소거 전환">
+          <span id="muteText">음량</span>
+        </button>
+        <input type="range" id="volSlider" class="vol-slider" min="0" max="1" step="0.01" value="0.85" aria-label="볼륨" />
+        <span class="value-num" id="volVal">85%</span>
       </div>
 
       <div class="divider"></div>
